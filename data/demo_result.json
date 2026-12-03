@@ -1,0 +1,86 @@
+{
+  "spent_rub": 21965,
+  "remaining_rub": 35,
+  "min_before_pct": 0.0,
+  "min_after_pct": 83.53,
+  "avg_before_pct": 22.17,
+  "avg_after_pct": 87.81,
+  "nutrients": [
+    {
+      "key": "protein_g",
+      "label": "Белок, г",
+      "target": 17500.0,
+      "before_pct": 39.03,
+      "after_pct": 90.73
+    },
+    {
+      "key": "fiber_g",
+      "label": "Клетчатка, г",
+      "target": 7000.0,
+      "before_pct": 49.29,
+      "after_pct": 111.86
+    },
+    {
+      "key": "iron_mg",
+      "label": "Железо, мг",
+      "target": 3500.0,
+      "before_pct": 35.71,
+      "after_pct": 83.53
+    },
+    {
+      "key": "calcium_mg",
+      "label": "Кальций, мг",
+      "target": 245000.0,
+      "before_pct": 6.61,
+      "after_pct": 83.53
+    },
+    {
+      "key": "vitamin_c_mg",
+      "label": "Витамин C, мг",
+      "target": 21000.0,
+      "before_pct": 2.38,
+      "after_pct": 85.24
+    },
+    {
+      "key": "b12_ug",
+      "label": "Витамин B12, мкг",
+      "target": 630.0,
+      "before_pct": 0.0,
+      "after_pct": 83.81
+    }
+  ],
+  "purchases": [
+    {
+      "name": "Чечевица",
+      "packs": 1,
+      "pack_g": 450,
+      "cost_rub": 125
+    },
+    {
+      "name": "Молоко ультрапастеризованное",
+      "packs": 123,
+      "pack_g": 1000,
+      "cost_rub": 12300
+    },
+    {
+      "name": "Сардины консервированные",
+      "packs": 2,
+      "pack_g": 240,
+      "cost_rub": 330
+    },
+    {
+      "name": "Капуста",
+      "packs": 58,
+      "pack_g": 1000,
+      "cost_rub": 3770
+    },
+    {
+      "name": "Овсяные хлопья",
+      "packs": 64,
+      "pack_g": 500,
+      "cost_rub": 5440
+    }
+  ],
+  "status": "optimal_with_numerical_tolerance",
+  "data_kind": "demo_unverified"
+}

@@ -1,0 +1,180 @@
+{
+  "people": 100,
+  "days": 7,
+  "budget_rub": 22000,
+  "targets_per_person_day": {
+    "protein_g": 25,
+    "fiber_g": 10,
+    "iron_mg": 5,
+    "calcium_mg": 350,
+    "vitamin_c_mg": 30,
+    "b12_ug": 0.9
+  },
+  "products": [
+    {
+      "name": "Гречка",
+      "pack_g": 900,
+      "price_rub": 110,
+      "stock": 25,
+      "max_buy": 100,
+      "nutrients": {
+        "protein_g": 110,
+        "fiber_g": 70,
+        "iron_mg": 20,
+        "calcium_mg": 160,
+        "vitamin_c_mg": 0,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Рис",
+      "pack_g": 900,
+      "price_rub": 105,
+      "stock": 30,
+      "max_buy": 80,
+      "nutrients": {
+        "protein_g": 65,
+        "fiber_g": 12,
+        "iron_mg": 8,
+        "calcium_mg": 90,
+        "vitamin_c_mg": 0,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Макароны",
+      "pack_g": 450,
+      "price_rub": 70,
+      "stock": 20,
+      "max_buy": 80,
+      "nutrients": {
+        "protein_g": 50,
+        "fiber_g": 15,
+        "iron_mg": 7,
+        "calcium_mg": 90,
+        "vitamin_c_mg": 0,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Чечевица",
+      "pack_g": 450,
+      "price_rub": 125,
+      "stock": 0,
+      "max_buy": 120,
+      "nutrients": {
+        "protein_g": 108,
+        "fiber_g": 50,
+        "iron_mg": 30,
+        "calcium_mg": 150,
+        "vitamin_c_mg": 0,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Фасоль консервированная",
+      "pack_g": 400,
+      "price_rub": 95,
+      "stock": 10,
+      "max_buy": 120,
+      "nutrients": {
+        "protein_g": 26,
+        "fiber_g": 22,
+        "iron_mg": 10,
+        "calcium_mg": 170,
+        "vitamin_c_mg": 0,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Молоко ультрапастеризованное",
+      "pack_g": 1000,
+      "price_rub": 100,
+      "stock": 0,
+      "max_buy": 150,
+      "nutrients": {
+        "protein_g": 32,
+        "fiber_g": 0,
+        "iron_mg": 0.5,
+        "calcium_mg": 1200,
+        "vitamin_c_mg": 0,
+        "b12_ug": 4
+      }
+    },
+    {
+      "name": "Сардины консервированные",
+      "pack_g": 240,
+      "price_rub": 165,
+      "stock": 0,
+      "max_buy": 100,
+      "nutrients": {
+        "protein_g": 45,
+        "fiber_g": 0,
+        "iron_mg": 6,
+        "calcium_mg": 750,
+        "vitamin_c_mg": 0,
+        "b12_ug": 18
+      }
+    },
+    {
+      "name": "Капуста",
+      "pack_g": 1000,
+      "price_rub": 65,
+      "stock": 0,
+      "max_buy": 90,
+      "nutrients": {
+        "protein_g": 13,
+        "fiber_g": 25,
+        "iron_mg": 5,
+        "calcium_mg": 400,
+        "vitamin_c_mg": 300,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Морковь",
+      "pack_g": 1000,
+      "price_rub": 60,
+      "stock": 10,
+      "max_buy": 70,
+      "nutrients": {
+        "protein_g": 9,
+        "fiber_g": 28,
+        "iron_mg": 3,
+        "calcium_mg": 300,
+        "vitamin_c_mg": 50,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Яблоки",
+      "pack_g": 1000,
+      "price_rub": 115,
+      "stock": 0,
+      "max_buy": 60,
+      "nutrients": {
+        "protein_g": 3,
+        "fiber_g": 24,
+        "iron_mg": 1,
+        "calcium_mg": 60,
+        "vitamin_c_mg": 45,
+        "b12_ug": 0
+      }
+    },
+    {
+      "name": "Овсяные хлопья",
+      "pack_g": 500,
+      "price_rub": 85,
+      "stock": 12,
+      "max_buy": 100,
+      "nutrients": {
+        "protein_g": 65,
+        "fiber_g": 45,
+        "iron_mg": 20,
+        "calcium_mg": 250,
+        "vitamin_c_mg": 0,
+        "b12_ug": 0
+      }
+    }
+  ]
+}
