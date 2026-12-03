@@ -1,9 +1,291 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NutriHelp</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#20362e;font:15px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 18px}header{margin-bottom:24px}h1{font-size:clamp(34px,6vw,52px);letter-spacing:-.06em;margin:4px 0}h2{font-size:19px;margin:0 0 15px}p{margin:6px 0;color:#52655b}.tag{font-size:12px;letter-spacing:.13em;font-weight:700;color:#477a59}section{background:white;border:1px solid #dfe7dd;border-radius:16px;padding:20px;margin-bottom:16px}.inputs,.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}label{display:block;color:#52655b;font-size:13px}input{width:100%;margin-top:5px;border:1px solid #ccd8cd;border-radius:8px;padding:10px;font:inherit;color:#20362e}button{background:#166a47;color:white;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:16px}button:disabled{opacity:.5}.metric{background:#f0f5ee;padding:14px;border-radius:10px}.metric b{display:block;font-size:clamp(19px,4vw,30px);letter-spacing:-.04em}.track{background:#e8eee8;height:9px;border-radius:8px;margin:4px 0;overflow:hidden}.track i{display:block;height:100%;border-radius:8px;background:#a5b2a7}.track.after i{background:#27845a}.barrow{margin-bottom:13px}.barhead{display:flex;justify-content:space-between;gap:12px;font-size:13px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:9px;border-bottom:1px solid #e8eee8}th{font-size:12px;color:#52655b}td input{min-width:72px;margin:0;padding:6px}summary{cursor:pointer;font-weight:600}small{color:#52655b}.notice{background:#fff5da;border-color:#ecdca6}#status{margin-top:12px;color:#934416}.target{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}footer{font-size:12px;color:#61756a}@media(max-width:600px){main{padding:20px 12px}.inputs,.metrics,.target{grid-template-columns:1fr}section{padding:15px}}
-</style></head><body><main><header><div class="tag">NUTRIHELP / PROTOTYPE 0.1</div><h1>Больше пользы из помощи.</h1><p>Планирование закупок для продовольственных фондов</p></header><section class="notice"><strong>Демонстрационные данные</strong><p>Цены, состав и цели условные, не проверены по справочникам. Это не медицинские нормы и не персональная рекомендация по питанию.</p></section><section><h2>01 / Параметры помощи</h2><div class="inputs"><label>Количество людей<input id="people" type="number" min="1" step="1"></label><label>Дней<input id="days" type="number" min="1" step="1"></label><label>Бюджет, ₽<input id="budget_rub" type="number" min="0" step="1"></label></div><details><summary style="margin-top:16px">Целевые показатели на человека в день</summary><div id="targets" class="target"></div></details><details><summary style="margin-top:16px">Каталог и запасы</summary><div class="scroll"><table><thead><tr><th>Товар</th><th>Упаковка, г</th><th>Цена, ₽</th><th>Запас, шт.</th><th>Доступно к закупке, шт.</th></tr></thead><tbody id="catalog"></tbody></table></div><small>Пищевая ценность задана в демонстрационном JSON на упаковку.</small></details><button id="run" disabled>Рассчитать закупки</button><div id="status" role="status" aria-live="polite"></div></section><div id="result" hidden><section><h2>02 / Результат оптимизации</h2><div class="metrics" id="metrics"></div></section><section><h2>03 / Покрытие целей</h2><p><small>Серый — до закупки, зелёный — после. Шкала ограничена 100%, подписи отражают фактическое покрытие цели.</small></p><div id="bars"></div></section><section><h2>04 / План закупок</h2><div class="scroll"><table><thead><tr><th>Товар</th><th>Упаковка, г</th><th>Количество</th><th>Сумма, ₽</th></tr></thead><tbody id="purchases"></tbody></table></div></section></div><footer>Независимый конкурсный прототип. Не является продуктом X5 или фонда «Выручаем».</footer></main><script>
-const $=id=>document.getElementById(id);const fmt=x=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(x);const labels={protein_g:'Белок, г',fiber_g:'Клетчатка, г',iron_mg:'Железо, мг',calcium_mg:'Кальций, мг',vitamin_c_mg:'Витамин C, мг',b12_ug:'Витамин B12, мкг'};let scenario;
-function el(tag,txt){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}function cell(row,txt){row.append(el('td',txt))}function num(value,min=0,step=1){let i=el('input');i.type='number';i.value=value;i.min=min;i.step=step;i.required=true;return i}function read(i){if(i.value===''||!i.checkValidity())throw Error('Проверьте числовые поля.');return Number(i.value)}
-async function init(){try{const r=await fetch('/api/demo');if(!r.ok)throw Error('Не удалось загрузить каталог.');scenario=await r.json();for(const k of ['people','days','budget_rub']){$(k).value=scenario[k];$(k).required=true}for(const [k,v] of Object.entries(scenario.targets_per_person_day)){const l=el('label',labels[k]);const i=num(v,0.000001,'any');i.dataset.key=k;l.append(i);$('targets').append(l)}scenario.products.forEach((p,j)=>{const tr=el('tr');cell(tr,p.name);cell(tr,p.pack_g);for(const k of ['price_rub','stock','max_buy']){const td=el('td');const i=num(p[k],k==='price_rub'?1:0);i.dataset.key=k;i.dataset.index=j;i.setAttribute('aria-label',p.name+' '+k);td.append(i);tr.append(td)}$('catalog').append(tr)});$('run').disabled=false;await run()}catch(e){$('status').textContent=e.message}}
-async function run(){$('run').disabled=true;$('status').textContent='Выполняется расчёт…';$('result').hidden=true;try{for(const k of ['people','days','budget_rub'])scenario[k]=read($(k));for(const i of $('targets').querySelectorAll('input'))scenario.targets_per_person_day[i.dataset.key]=read(i);for(const i of $('catalog').querySelectorAll('input'))scenario.products[Number(i.dataset.index)][i.dataset.key]=read(i);const r=await fetch('/api/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(scenario)});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Проверьте значения полей.');render(d);$('status').textContent='Расчёт выполнен.';$('result').hidden=false}catch(e){$('status').textContent=e.message}finally{$('run').disabled=false}}
-function render(d){$('metrics').replaceChildren();for(const [label,value] of [['Расход',fmt(d.spent_rub)+' ₽'],['Остаток бюджета',fmt(d.remaining_rub)+' ₽'],['Минимальное покрытие',fmt(d.min_before_pct)+' → '+fmt(d.min_after_pct)+'%']]){const v=el('div');v.className='metric';v.append(el('small',label),el('b',value));$('metrics').append(v)}$('bars').replaceChildren();for(const n of d.nutrients){const v=el('div');v.className='barrow';const h=el('div');h.className='barhead';h.append(el('strong',n.label),el('span',fmt(n.before_pct)+'% → '+fmt(n.after_pct)+'%'));v.append(h);for(const [j,p] of [n.before_pct,n.after_pct].entries()){const t=el('div');t.className='track'+(j?' after':'');const i=el('i');i.style.width=Math.max(0,Math.min(100,p))+'%';t.append(i);v.append(t)}$('bars').append(v)}$('purchases').replaceChildren();for(const p of d.purchases){const tr=el('tr');for(const v of [p.name,p.pack_g,fmt(p.packs),fmt(p.cost_rub)])cell(tr,v);$('purchases').append(tr)}if(!d.purchases.length){const tr=el('tr');const td=el('td','Дополнительные закупки не требуются или невозможны в рамках ограничений.');td.colSpan=4;tr.append(td);$('purchases').append(tr)}}$('run').addEventListener('click',run);init();
-</script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriHelp Impact — Больше пользы из каждого рубля</title>
+<meta name="description" content="Интеллектуальное планирование продовольственной помощи">
+<meta name="theme-color" content="#164D3D">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div id="progress" class="progress" hidden></div>
+
+<div class="topbar" id="topbar">
+  <div class="wrap top">
+    <a class="brand" href="#overview" aria-label="NutriHelp Impact — к началу">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M31 8C17 20 16 42 31 58C29.4 42 29.4 26 31 8Z" fill="#164D3D"/><path d="M33 8C48 20 49 42 33 58C34.6 42 34.6 26 33 8Z" fill="#A7BD9C"/><path d="M32 6C32 3.2 33.9 1.4 36.6 1C36.8 3.8 35 5.8 32 6Z" fill="#C68D4D"/></svg>
+      <b>NutriHelp <span>Impact</span></b>
+    </a>
+    <nav aria-label="Разделы" id="nav">
+      <a href="#overview">Обзор</a><a href="#finance">Финансы</a><a href="#compare">Сравнение</a><a href="#risks">Риски</a><a href="#plan">Закупки</a><a href="#catalog">Каталог</a><a href="#method">Методология</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn wheat sm" id="navApply" type="button" hidden>Пересчитать</button>
+      <a class="btn ghost sm" href="#catalog" data-setup>Настроить сценарий</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="intro" id="overview">
+    <div>
+      <h1>Больше пользы из каждого рубля</h1>
+      <p class="sub">Интеллектуальное планирование продовольственной помощи</p>
+    </div>
+    <div>
+      <p class="purpose">Для сотрудников благотворительных фондов: сервис подбирает, какие продукты и сколько упаковок докупить на заданный бюджет с учётом уже имеющихся запасов, чтобы сильнее всего закрыть самые дефицитные нутриенты — и показывает, сколько денег нужно для выбранной цели.</p>
+      <div class="facts" id="facts" aria-label="Параметры сценария">
+        <div><span>Получателей помощи</span><b id="factPeople">—</b></div>
+        <div><span>Период планирования</span><b id="factDays">—</b></div>
+        <div><span>Бюджет</span><b id="factBudget">—</b></div>
+      </div>
+      <a class="btn wheat" href="#catalog" data-setup>Настроить сценарий</a>
+    </div>
+  </header>
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <main>
+  <div class="hero">
+    <section class="stage" id="stage" aria-label="Результат оптимизации">
+      <div class="eyebrow">Результат оптимизации <span class="chip-demo" data-tip="Цены, остатки и цели демонстрационные; состав — справочные значения USDA." tabindex="0">демо-данные</span></div>
+      <div class="stage-grid">
+        <div class="gauge" role="img" aria-label="Индикатор минимального покрытия" id="gaugeBox">
+          <svg viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="arc track" cx="110" cy="110" r="88" id="gTrack"/>
+            <circle class="arc val" cx="110" cy="110" r="88" id="gVal"/>
+            <line class="tick" id="gTick" x1="0" y1="0" x2="0" y2="0"/>
+          </svg>
+          <div class="gauge-center">
+            <div class="big num skeleton" id="bigPct">00,0%</div>
+            <small>минимальное покрытие нутриента <span class="info" tabindex="0" data-tip="Покрытие — доля совокупной цели сценария по нутриенту. Берётся самый слабый из шести нутриентов. Это не число полностью обеспеченных людей и не гарантия равномерной выдачи." aria-label="Что такое покрытие">?</span></small>
+          </div>
+        </div>
+        <div>
+          <p class="story skeleton" id="story">Загружаем расчёт оптимального плана закупок для вашего сценария…</p>
+          <div class="seg-label">Цель минимального покрытия
+            <span class="info" tabindex="0" data-tip="Выбранная цель определяет, сколько дополнительных средств нужно (обратная задача MILP) и какие стресс-сценарии считаются недостигающими цели." aria-label="О цели">?</span></div>
+          <div class="seg" role="radiogroup" aria-label="Цель покрытия" id="targetSeg"></div>
+          <div class="need" aria-live="polite">
+            <div class="lbl" id="needLbl">&nbsp;</div>
+            <div class="amount num skeleton" id="needAmt">00 000 ₽</div>
+            <div class="sub" id="needSub">&nbsp;</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <p class="zero-note" id="zeroNote"></p>
+    </section>
+
+    <aside class="aside" aria-label="Главные выводы">
+      <div id="asideCompare">
+        <h3>Против простых закупок <span class="info" tabindex="0" data-tip="Три метода на одних данных: тот же бюджет, запасы и лимиты закупки. Критерий — минимальное покрытие среди шести нутриентов." aria-label="О сравнении">?</span></h3>
+        <div class="skeleton" style="height:130px"></div>
+      </div>
+      <hr class="rule">
+      <div id="asideRisk">
+        <h3>Главный риск <span class="info" tabindex="0" data-tip="Стресс-сценарий, который сильнее всего снижает минимальное покрытие. Всё пересчитывается оптимизатором заново." aria-label="О рисках">?</span></h3>
+        <div class="skeleton" style="height:130px"></div>
+      </div>
+    </aside>
+  </div>
+  <p class="notice"><b>Демонстрационные данные.</b> Цены, остатки и цели условные; состав — справочные значения USDA. Это не медицинские нормы и не рекомендация по питанию отдельного человека.</p>
+
+  <!-- 02 ФИНАНСЫ -->
+  <section class="block" id="finance" aria-labelledby="h-fin">
+    <div class="sh"><div class="no">02</div><h2 id="h-fin">Финансы: сколько нужно и что даст пожертвование</h2>
+      <p>Выберите сумму — сервер заново решает задачу оптимизации для бюджета «текущий + пожертвование». Это точный расчёт, а не линейная прикидка.</p></div>
+    <div class="surface don">
+      <div>
+        <div class="seg-label" style="color:var(--muted)">Дополнительное пожертвование</div>
+        <div class="don-amount num" id="donAmt">0 ₽</div>
+        <div class="don-field"><input type="number" id="donNum" min="0" max="1000000" step="100" value="5000" inputmode="numeric" aria-label="Сумма пожертвования, рублей"><span style="color:var(--muted)">₽</span></div>
+        <div class="slider">
+          <input type="range" id="donRange" min="0" max="30000" step="500" value="5000" aria-label="Сумма пожертвования">
+          <span class="mark" id="donMark" hidden></span>
+        </div>
+        <div class="chips" id="chips"></div>
+        <p class="note" id="donNote"></p>
+      </div>
+      <div class="don-res" id="donRes">
+        <div class="gain" id="gain"></div>
+        <div class="legend"><span><i class="g"></i>без пожертвования</span><span><i class="f"></i>с пожертвованием</span><span><i class="t"></i>цель</span></div>
+        <div id="donNut"></div>
+        <p class="note">Фактическое покрытие нутриента может быть выше 100% (запасы и целые упаковки дают избыток) — такие значения выделены. В итоговых показателях «минимальное» и «среднее» каждый нутриент ограничен 100%: избыток одного нутриента не компенсирует дефицит другого.</p>
+        <div class="scroll" style="margin-top:18px"><table class="zebra"><caption class="note" style="text-align:left;caption-side:top;margin:0 0 6px">План закупок: упаковок, шт.</caption><thead><tr><th>Товар</th><th class="r">Сейчас</th><th class="r">С пожертв.</th><th class="r">Δ</th></tr></thead><tbody id="donPlan"></tbody></table></div>
+      </div>
+    </div>
+    <div class="curve surface">
+      <div class="seg-label" style="color:var(--muted)">Минимальное покрытие в зависимости от бюджета
+        <span class="info" tabindex="0" data-tip="Каждая точка — отдельный расчёт оптимизатора. Наведите курсор или перейдите Tab на точку, чтобы увидеть детали." aria-label="О графике">?</span></div>
+      <div id="curve"></div>
+      <p class="note">Каждая точка — отдельный целочисленный расчёт для своего бюджета. Линии между точками нужны только для визуализации: между рассчитанными бюджетами зависимость не доказана как непрерывная, а промежуточные значения не интерполируются. Оранжевая вертикаль — минимальный бюджет для выбранной цели (обратная задача).</p>
+    </div>
+
+    <h3 class="sub-h">Бюджетные сценарии</h3>
+    <p class="lead-p">Оптимальный план для долей текущего бюджета (расчёт <code>/api/analytics</code>). Раскройте «План», чтобы увидеть закупки сценария.</p>
+    <div class="surface" style="padding:12px 18px"><div class="scroll"><table class="dtable"><thead><tr><th>Бюджет</th><th class="r">Доля</th><th class="r">Потрачено</th><th class="r">Мин. покрытие</th><th class="r">Среднее</th><th>Самые дефицитные</th><th>Статус</th><th></th></tr></thead><tbody id="budgetBody"></tbody></table></div></div>
+
+    <h3 class="sub-h">Минимальная стоимость достижения цели</h3>
+    <p class="lead-p">Обратная задача: сколько стоят дополнительные закупки, чтобы <b>каждый</b> нутриент достиг уровня цели. Бюджет не ограничивает решение — он нужен только для сравнения.</p>
+    <div class="surface" style="padding:12px 18px"><div class="scroll"><table class="dtable"><thead><tr><th>Цель</th><th class="r">Мин. стоимость</th><th class="r">Против бюджета</th><th class="r">Достигнуто</th><th>Статус</th><th></th></tr></thead><tbody id="fundBody"></tbody></table></div></div>
+  </section>
+
+  <!-- 03 СРАВНЕНИЕ -->
+  <section class="block" id="compare" aria-labelledby="h-cmp">
+    <div class="sh"><div class="no">03</div><h2 id="h-cmp">Математика против простых закупок</h2>
+      <p>Две понятные эвристики и оптимизация получают одинаковые бюджет, запасы и ограничения. Оптимизация ищет максимум самого слабого нутриента — поэтому по отдельным показателям простые методы иногда выигрывают, и это видно ниже.</p></div>
+    <div class="strat">
+      <div id="stratRows"><div class="skeleton" style="height:300px"></div></div>
+      <div><div class="legend"><span>Самое высокое покрытие нутриента в строке выделено (покрытие ограничено 100%)</span></div>
+        <div class="scroll"><table class="zebra"><thead id="matHead"></thead><tbody id="matBody"></tbody></table></div>
+        <p class="note" id="beatNote"></p>
+        <p class="note" id="stratNote"></p></div>
+    </div>
+  </section>
+
+  <!-- 04 РИСКИ -->
+  <section class="block" id="risks" aria-labelledby="h-risk">
+    <div class="sh"><div class="no">04</div><h2 id="h-risk">Что будет, если условия ухудшатся</h2>
+      <p>Рост цен, меньший бюджет, недоступные продукты. Для каждого сценария план пересчитан заново.</p></div>
+    <div class="sum" id="riskSummary"><div class="skeleton" style="height:110px;grid-column:1/-1"></div></div>
+    <div class="stress">
+      <div>
+        <div class="legend"><span><i class="g"></i>исходный сценарий</span><span><i class="f"></i>после ухудшения</span><span><i class="t"></i>цель</span><span><i class="r"></i>ниже 60% — выраженный дефицит</span></div>
+        <p class="note" id="targetNote" style="margin:0 0 12px"></p>
+        <div class="sthead"><span>Сценарий</span><span>Минимальное покрытие</span><span>Итог / к исходному</span><span>Достижение цели</span><span></span></div>
+        <div id="stRows"><div class="skeleton" style="height:340px;margin-top:10px"></div></div>
+      </div>
+      <div>
+        <div class="side-h">Уязвимые нутриенты</div>
+        <div class="vul" id="vul"></div>
+        <details id="recsBox"><summary>Все выводы расчёта <span id="recsCount"></span></summary><ol class="recs" id="recs"></ol></details>
+      </div>
+    </div>
+    <h3 class="sub-h">Свой стресс-сценарий</h3>
+    <p class="lead-p">Измените цены, бюджет и доступность отдельных продуктов — сервер пересчитает оптимальный план. Недоступный продукт нельзя докупать, но его запас сохраняется.</p>
+    <div class="surface custom">
+      <div>
+        <label class="pfield">Название<input class="fld" id="cName" type="text" maxlength="100" value="Мой сценарий"></label>
+        <label class="pfield" style="margin-top:12px">Изменение цен всех продуктов, %<input class="fld" id="cPrice" type="number" step="any" min="-90" max="1000" value="0"></label>
+        <label class="pfield" style="margin-top:12px">Изменение бюджета, %<input class="fld" id="cBudget" type="number" step="any" min="-100" max="1000" value="0"></label>
+        <div class="actions"><button class="btn sm" id="cRun" type="button">Рассчитать</button><button class="btn ghost sm" id="cReset" type="button">Сбросить</button></div>
+        <div class="msg" id="cStatus" role="status" aria-live="polite"></div>
+      </div>
+      <div>
+        <div class="plist"><div class="hd"><span>Продукт</span><span>Цена, % (личное)</span><span>Недоступен</span></div><div id="cProducts"></div></div>
+        <p class="note">Итоговая цена = цена × (1 + общее изменение) × (1 + личное изменение), округление вверх до рубля. Допустимо: цены от −90% до +1000%, бюджет от −100% до +1000%.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 ЗАКУПКИ -->
+  <section class="block" id="plan" aria-labelledby="h-plan">
+    <div class="sh"><div class="no">05</div><h2 id="h-plan">Покрытие и план закупок</h2>
+      <p>Дополнительные закупки для текущего бюджета без пожертвования — с учётом уже имеющихся запасов. Шкала ограничена 100%, подписи показывают фактическое покрытие.</p></div>
+    <div class="strat" style="gap:56px">
+      <div><div class="legend"><span><i class="g"></i>до закупки</span><span><i class="f"></i>после</span><span><i class="t"></i>цель</span></div><div id="planBars"></div></div>
+      <div id="planBox"></div>
+    </div>
+  </section>
+
+  <!-- 06 КАТАЛОГ -->
+  <section class="block" id="catalog" aria-labelledby="h-cat">
+    <div class="sh"><div class="no">06</div><h2 id="h-cat">Каталог и параметры сценария</h2>
+      <p>Измените исходные данные и пересчитайте — обновятся все разделы. Изменения применяются кнопкой «Применить и пересчитать».</p></div>
+    <div class="surface">
+      <div class="pgrid">
+        <label class="pfield">Количество людей<span id="pPeople"></span></label>
+        <label class="pfield">Дней помощи<span id="pDays"></span></label>
+        <label class="pfield">Бюджет, ₽<span id="pBudget"></span></label>
+        <label class="pfield">Общий лимит, г/чел за период<span id="pDefLimit"></span></label>
+      </div>
+      <p class="note" style="margin-top:0">Общий лимит (необязательно) ограничивает закупку каждого продукта без личного лимита: (запас + закупка) × масса упаковки ≤ лимит × число людей.</p>
+      <details><summary>Целевые показатели на человека в день</summary><div id="targets" class="tgrid"></div>
+        <p class="note">Условные цели сценария, не медицинские нормы и не полный суточный рацион.</p></details>
+    </div>
+
+    <h3 class="sub-h">Продукты и складские остатки</h3>
+    <div class="toolbar">
+      <div class="grow"><input type="search" id="catQuery" placeholder="Поиск по названию" aria-label="Поиск по названию"></div>
+      <button class="btn ghost sm" id="catAdd" type="button">Добавить продукт</button>
+      <label class="chk"><input type="checkbox" id="rescaleToggle" checked> Пересчитывать состав при смене массы упаковки</label>
+      <button class="btn danger sm" id="catRestore" type="button">Восстановить демо-сценарий</button>
+    </div>
+    <div class="surface" style="padding:10px 14px">
+      <div class="scroll"><table class="cat-table"><thead><tr id="catHead"></tr></thead><tbody id="catBody"></tbody></table></div>
+    </div>
+    <p class="msg" id="catalogMsg" role="status" aria-live="polite"></p>
+    <details><summary>Правила пересчёта пищевой ценности</summary>
+      <ul class="note" style="padding-left:20px;margin-top:10px">
+        <li>Пищевая ценность задаётся <b>на одну упаковку</b>. Показатель «на 100 г» вычисляется как значение на упаковку ÷ масса упаковки × 100.</li>
+        <li>При изменении массы упаковки (с включённым переключателем) все шесть значений умножаются на новая масса ÷ старая масса, округление до 0,001. Значение на 100 г остаётся прежним. Для продуктов USDA это согласуется с формулой импорта.</li>
+        <li>Если выключить переключатель, значения на упаковку не меняются — вы сами отвечаете за их согласованность с новой массой.</li>
+        <li>Ручное изменение любого значения пищевой ценности помечает продукт как «Пользовательские данные»: источник USDA к изменённым значениям не относится. Новым продуктам источник USDA не приписывается.</li>
+        <li>Цены и остатки в демо-сценарии условные. Загруженные вами данные сервис не проверяет по справочникам.</li>
+      </ul></details>
+    <div class="errs" id="scenarioErrors" role="alert" hidden></div>
+    <div class="dirty-note" id="dirtyNote" hidden>Есть неприменённые изменения — результаты выше относятся к предыдущим данным.</div>
+    <div class="actions"><button class="btn" id="run" type="button" disabled>Применить и пересчитать</button><div id="status" role="status" aria-live="polite"></div></div>
+  </section>
+
+  <!-- 07 МЕТОДОЛОГИЯ -->
+  <section class="block" id="method" aria-labelledby="h-met">
+    <div class="sh"><div class="no">07</div><h2 id="h-met">Методология и источники</h2>
+      <p>Как устроен расчёт, откуда взяты данные и что результаты не означают.</p></div>
+    <div class="method">
+      <div class="full"><h3>Для чего нужен NutriHelp Impact</h3>
+        <p>Сервис помогает сотрудникам благотворительных фондов спланировать <b>дополнительную закупку</b> продуктов на заданный бюджет с учётом уже имеющихся запасов: какие продукты и сколько целых упаковок докупить, чтобы сильнее всего закрыть самые дефицитные нутриенты, и сколько денег нужно для выбранной цели. Это планирование совокупной помощи группе людей — а не индивидуальный рацион и не медицинская рекомендация.</p></div>
+      <div><h3>Принцип MILP-оптимизации</h3>
+        <p>Задача формулируется как целочисленная линейная (MILP): количество упаковок каждого продукта — целое число от 0 до допустимого максимума. Максимум учитывает общий предел закупки, личный и общий лимиты в граммах на человека (с учётом массы упаковки) и уже имеющиеся запасы.</p>
+        <p>Решатель — HiGHS (SciPy). Показанный план считается оптимальным, только если решатель это подтвердил (с численной толерантностью); иначе сервис сообщает об ошибке и не выдаёт неподтверждённый план за оптимум.</p></div>
+      <div><h3>Прямая и обратная задачи</h3>
+        <p><b>Прямая</b> (при заданном бюджете), три шага подряд: 1) максимизировать минимальное покрытие z; 2) при сохранении z — максимизировать сумму покрытий (с ограничением 100%); 3) при сохранении обоих — минимизировать стоимость.</p>
+        <div class="formula">max z → max Σ min(c<sub>j</sub>, 1) → min Σ p<sub>i</sub>·x<sub>i</sub>;  Σ p<sub>i</sub>·x<sub>i</sub> ≤ бюджет</div>
+        <p><b>Обратная</b> (для цели L): минимизировать стоимость при c<sub>j</sub> ≥ L для каждого нутриента, <i>без</i> ограничения бюджетом. Разница с бюджетом — это недостаток финансирования (или запас). Если цель недостижима даже при закупке максимума всего разрешённого, сервис так и сообщает.</p></div>
+      <div><h3>Как считается покрытие</h3>
+        <div class="formula">c<sub>j</sub> = Σ<sub>i</sub> a<sub>ji</sub>·(s<sub>i</sub> + x<sub>i</sub>) / (люди × дни × цель<sub>j</sub> на человека в день)</div>
+        <p>Здесь a — пищевая ценность упаковки, s — запас, x — закупка. Покрытие — совокупный показатель по всей группе, не «число обеспеченных людей». Фактическое покрытие может превышать 100%; в итоговых «минимальном» и «среднем» каждый нутриент ограничен 100%, чтобы избыток одного не скрывал дефицит другого. «0% до закупок» означает нулевое покрытие самого дефицитного нутриента, а не отсутствие продовольствия.</p></div>
+      <div><h3>Источники USDA</h3>
+        <p>Пищевая ценность демо-продуктов — справочные значения USDA FoodData Central (набор SR Legacy, <a href="https://fdc.nal.usda.gov/download-datasets/" rel="noopener" target="_blank">fdc.nal.usda.gov</a>) на 100 г: белок, клетчатка, железо, кальций, витамин C, B12. Они пересчитаны на массу упаковки. Конкретные записи (FDC ID, названия, даты публикации и допущения) указаны в каталоге у каждого продукта. Справочные значения не равны характеристикам российских торговых марок.</p>
+        <p id="srcMeta" class="note"></p></div>
+      <div><h3>Воспроизводимый ETL</h3>
+        <p>Импорт выполняет скрипт <code>scripts/import_usda.py</code> (стандартная библиотека Python): проверяет ID, названия и единицы нутриентов, не подставляет нули вместо отсутствующих данных, при любой неоднозначности ничего не записывает и сохраняет контрольные суммы исходных файлов. Повторный запуск на тех же файлах даёт идентичный результат.</p>
+        <p>Допущения: для сардин принято, что твёрдая часть — 70% массы нетто; для консервированной фасоли масса нетто относится ко всему содержимому банки; для сырых овощей и яблок отходы не вычитаются.</p></div>
+      <div><h3>Критерии сравнения стратегий</h3>
+        <ul><li>Минимальное покрытие — главный критерий оптимизации.</li><li>Среднее покрытие и покрытие каждого нутриента (до 100%).</li><li>Потраченные средства и остаток бюджета.</li></ul>
+        <p>Базовые методы: «Равномерное распределение» делит бюджет поровну между доступными продуктами и затем перераспределяет остаток; «Самые дешёвые упаковки» покупает продукты по возрастанию цены упаковки до лимита. Оба используют те же бюджет, запасы и лимиты. Оптимизация максимизирует минимум, поэтому по отдельным нутриентам базовые методы могут быть выше — эти случаи показываются.</p></div>
+      <div><h3>Стресс-сценарии</h3>
+        <p>Рост цен, сокращение бюджета, недоступность продуктов (закупка 0 при сохранении запаса) и ваш собственный сценарий. Различаются два результата: <b>снижение</b> покрытия относительно исходного сценария и <b>недостижение цели</b> — исходный сценарий может быть ниже цели ещё до любого ухудшения.</p></div>
+      <div class="full"><h3>Ограничения и допущения</h3>
+        <ul>
+          <li>Цены, остатки, бюджет и цели демонстрационные; цели не являются полным суточным рационом.</li>
+          <li>Модель не учитывает распределение между конкретными людьми, предпочтения, аллергии, сроки годности, доставку и хранение, а также потери и отходы (кроме указанных допущений).</li>
+          <li>Пользовательские значения каталога сервис не проверяет по справочникам.</li>
+          <li>При нескольких одинаково хороших планах решатель выбирает один произвольно.</li>
+          <li>Время расчёта растёт с числом продуктов; при превышении лимита времени результат не выдаётся как оптимальный.</li>
+        </ul></div>
+    </div>
+    <div class="disclaimer"><p><b>Важно.</b> Результаты — моделирование на демонстрационных ценах и остатках. Они не доказывают реальную экономию или эффективность работы благотворительного фонда и не заменяют экспертную оценку специалистов по питанию и логистике.</p></div>
+  </section>
+  </main>
+
+  <footer>
+    <p>Независимый конкурсный прототип. Не является продуктом X5 или фонда «Выручаем».</p>
+    <p>Справочные продукты USDA не равны характеристикам российских торговых марок; цели помощи не являются полным суточным рационом. Покрытие — совокупный показатель, а не число обеспеченных людей.</p>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form method="dialog">
+    <h3 id="dlgT"></h3><p id="dlgP"></p>
+    <div class="dlg-btns"><button class="btn ghost sm" value="cancel">Отмена</button><button class="btn sm" id="dlgOk" value="ok">Подтвердить</button></div>
+  </form>
+</dialog>
+
+<script src="/static/core.js"></script>
+<script src="/static/catalog.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

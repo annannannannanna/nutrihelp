@@ -285,3 +285,14 @@ def test_backward_compatibility():
     assert c.post('/api/analytics', json=d).status_code == 200
     assert c.post('/api/optimize', json={**d, 'target_level_pct': 90}).status_code == 422
     assert c.get('/').status_code == 200
+
+
+def test_api_sources_and_static_assets():
+    c = TestClient(app)
+    j = c.get('/api/sources').json()
+    names = {p['name'] for p in c.get('/api/demo').json()['products']}
+    assert {p['product'] for p in j['products']} == names
+    assert all(p['url'].startswith('https://fdc.nal.usda.gov/') for p in j['products'])
+    for path in ('/static/styles.css', '/static/core.js', '/static/catalog.js', '/static/app.js',
+                 '/static/logo.svg', '/static/favicon.svg'):
+        assert c.get(path).status_code == 200, path
