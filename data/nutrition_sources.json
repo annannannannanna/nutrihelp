@@ -1,0 +1,485 @@
+{
+  "source": "USDA FoodData Central, SR Legacy (https://fdc.nal.usda.gov/download-datasets/)",
+  "files_sha256": {
+    "food.csv": "de8b0390058db4f102368c9fbdfde144790b480ff4cb0507c0e060ef99805dee",
+    "food_nutrient.csv": "6d07e6fc062b09750c4d95112be5a5cdb56a2346efcfd0c96b7a7d705812d4bd",
+    "nutrient.csv": "466ab9d011094cc1ad8d939b246693988b56817c42d0e40a98820723695c6084"
+  },
+  "method": "nutrients_per_pack = amount_per_100g * pack_g * edible_fraction / 100, округление до 0.001",
+  "disclaimer": "Справочные значения USDA не являются точными характеристиками российских торговых марок. Цены и остатки в demo.json демонстрационные.",
+  "products": [
+    {
+      "product": "Гречка",
+      "fdc_id": 170685,
+      "usda_description": "Buckwheat groats, roasted, dry",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/170685/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 11.73
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 10.3
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 2.47
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 17.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.0
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 900,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются)."
+    },
+    {
+      "product": "Рис",
+      "fdc_id": 169756,
+      "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/169756/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 7.13
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 1.3
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 0.8
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 28.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.0
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 900,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются). Выбран длиннозерный рис: у среднезерного (169760) и круглозерного (168931) нет данных по клетчатке."
+    },
+    {
+      "product": "Макароны",
+      "fdc_id": 168927,
+      "usda_description": "Pasta, dry, unenriched",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/168927/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 13.04
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 3.2
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 1.3
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 21.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.0
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 450,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются)."
+    },
+    {
+      "product": "Чечевица",
+      "fdc_id": 172420,
+      "usda_description": "Lentils, raw",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/172420/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 24.63
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 10.7
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 6.51
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 35.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 4.5
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 450,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются)."
+    },
+    {
+      "product": "Фасоль консервированная",
+      "fdc_id": 175195,
+      "usda_description": "Beans, kidney, red, mature seeds, canned, solids and liquids",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/175195/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 5.22
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 4.3
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 1.25
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 29.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.8
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 400,
+      "edible_fraction": 1.0,
+      "assumption": "Консервы: pack_g считается массой нетто всего содержимого банки (твёрдая часть и жидкость); используется запись USDA «solids and liquids», поэтому доля съедобной массы = 1.0."
+    },
+    {
+      "product": "Молоко ультрапастеризованное",
+      "fdc_id": 171265,
+      "usda_description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171265/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 3.15
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 0.0
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 0.03
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 113.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.0
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.45
+        }
+      },
+      "pack_g": 1000,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются). Обычное цельное молоко: данных об ультрапастеризации в SR Legacy нет. Запись 172217 (без добавленных A и D) даёт те же шесть значений."
+    },
+    {
+      "product": "Сардины консервированные",
+      "fdc_id": 175139,
+      "usda_description": "Fish, sardine, Atlantic, canned in oil, drained solids with bone",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/175139/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 24.62
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 0.0
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 2.92
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 382.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.0
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 8.94
+        }
+      },
+      "pack_g": 240,
+      "edible_fraction": 0.7,
+      "assumption": "Допущение: запись USDA описывает только твёрдую часть без жидкости (drained solids with bone). Принято, что она составляет 70% массы нетто банки (консервативное допущение проекта, не значение USDA); масло/заливка в расчёт не включены. Для реальных банок проверить по маркировке."
+    },
+    {
+      "product": "Капуста",
+      "fdc_id": 169975,
+      "usda_description": "Cabbage, raw",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/169975/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 1.28
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 2.5
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 0.47
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 40.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 36.6
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 1000,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются). Для сырых овощей кочерыга и потери при очистке не вычтены."
+    },
+    {
+      "product": "Морковь",
+      "fdc_id": 170393,
+      "usda_description": "Carrots, raw",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/170393/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 0.93
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 2.8
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 0.3
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 33.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 5.9
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 1000,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются). Для сырых овощей ботва и потери при очистке не вычтены."
+    },
+    {
+      "product": "Яблоки",
+      "fdc_id": 171688,
+      "usda_description": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 0.26
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 2.4
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 0.12
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 6.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 4.6
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 1000,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются). Сердцевина и черешки не вычтены."
+    },
+    {
+      "product": "Овсяные хлопья",
+      "fdc_id": 173904,
+      "usda_description": "Cereals, oats, regular and quick, not fortified, dry",
+      "data_type": "sr_legacy_food",
+      "publication_date": "2019-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/173904/nutrients",
+      "per_100g": {
+        "protein_g": {
+          "nutrient_id": 1003,
+          "unit": "G",
+          "amount": 13.15
+        },
+        "fiber_g": {
+          "nutrient_id": 1079,
+          "unit": "G",
+          "amount": 10.1
+        },
+        "iron_mg": {
+          "nutrient_id": 1089,
+          "unit": "MG",
+          "amount": 4.25
+        },
+        "calcium_mg": {
+          "nutrient_id": 1087,
+          "unit": "MG",
+          "amount": 52.0
+        },
+        "vitamin_c_mg": {
+          "nutrient_id": 1162,
+          "unit": "MG",
+          "amount": 0.0
+        },
+        "b12_ug": {
+          "nutrient_id": 1178,
+          "unit": "UG",
+          "amount": 0.0
+        }
+      },
+      "pack_g": 500,
+      "edible_fraction": 1.0,
+      "assumption": "Допущение: pack_g считается массой съедобной части (отходы и потери не учитываются)."
+    }
+  ]
+}
