@@ -40,6 +40,7 @@
         <div><span>Получателей помощи</span><b id="factPeople">—</b></div>
         <div><span>Период планирования</span><b id="factDays">—</b></div>
         <div><span>Бюджет</span><b id="factBudget">—</b></div>
+        <div class="fact-need"><span id="factNeedLbl">До цели</span><b id="factNeed">—</b></div>
       </div>
       <a class="btn wheat" href="#catalog" data-setup>Настроить сценарий</a>
     </div>
@@ -95,7 +96,7 @@
   <!-- 02 ФИНАНСЫ -->
   <section class="block" id="finance" aria-labelledby="h-fin">
     <div class="sh"><div class="no">02</div><h2 id="h-fin">Финансы: сколько нужно и что даст пожертвование</h2>
-      <p>Выберите сумму — сервер заново решает задачу оптимизации для бюджета «текущий + пожертвование». Это точный расчёт, а не линейная прикидка.</p></div>
+      <p>Выберите сумму — сервер заново решает задачу оптимизации для бюджета «текущий + пожертвование». Это отдельный расчёт модели для каждой суммы (с её допущениями), а не линейная прикидка.</p></div>
     <div class="surface don">
       <div>
         <div class="seg-label" style="color:var(--muted)">Дополнительное пожертвование</div>
@@ -113,7 +114,8 @@
         <div class="legend"><span><i class="g"></i>без пожертвования</span><span><i class="f"></i>с пожертвованием</span><span><i class="t"></i>цель</span></div>
         <div id="donNut"></div>
         <p class="note">Фактическое покрытие нутриента может быть выше 100% (запасы и целые упаковки дают избыток) — такие значения выделены. В итоговых показателях «минимальное» и «среднее» каждый нутриент ограничен 100%: избыток одного нутриента не компенсирует дефицит другого.</p>
-        <div class="scroll" style="margin-top:18px"><table class="zebra"><caption class="note" style="text-align:left;caption-side:top;margin:0 0 6px">План закупок: упаковок, шт.</caption><thead><tr><th>Товар</th><th class="r">Сейчас</th><th class="r">С пожертв.</th><th class="r">Δ</th></tr></thead><tbody id="donPlan"></tbody></table></div>
+        <div class="ex-row"><button class="btn ghost sm" id="exDonation" type="button">Экспорт плана с пожертвованием (CSV)</button></div>
+        <div class="scroll" style="margin-top:12px"><table class="zebra"><caption class="note" style="text-align:left;caption-side:top;margin:0 0 6px">План закупок: упаковок, шт.</caption><thead><tr><th>Товар</th><th class="r">Сейчас</th><th class="r">С пожертв.</th><th class="r">Δ</th></tr></thead><tbody id="donPlan"></tbody></table></div>
       </div>
     </div>
     <div class="curve surface">
@@ -123,8 +125,9 @@
       <p class="note">Каждая точка — отдельный целочисленный расчёт для своего бюджета. Линии между точками нужны только для визуализации: между рассчитанными бюджетами зависимость не доказана как непрерывная, а промежуточные значения не интерполируются. Оранжевая вертикаль — минимальный бюджет для выбранной цели (обратная задача).</p>
     </div>
 
-    <h3 class="sub-h">Бюджетные сценарии</h3>
-    <p class="lead-p">Оптимальный план для долей текущего бюджета (расчёт <code>/api/analytics</code>). Раскройте «План», чтобы увидеть закупки сценария.</p>
+    <div class="ex-row" style="margin-top:34px"><button class="btn ghost sm" id="exAnalytics" type="button">Экспорт финансовой аналитики (CSV)</button></div>
+    <h3 class="sub-h" style="margin-top:6px">Бюджетные сценарии</h3>
+    <p class="lead-p">Оптимальный план для долей текущего бюджета. Раскройте «План», чтобы увидеть закупки сценария.</p>
     <div class="surface" style="padding:12px 18px"><div class="scroll"><table class="dtable"><thead><tr><th>Бюджет</th><th class="r">Доля</th><th class="r">Потрачено</th><th class="r">Мин. покрытие</th><th class="r">Среднее</th><th>Самые дефицитные</th><th>Статус</th><th></th></tr></thead><tbody id="budgetBody"></tbody></table></div></div>
 
     <h3 class="sub-h">Минимальная стоимость достижения цели</h3>
@@ -136,6 +139,7 @@
   <section class="block" id="compare" aria-labelledby="h-cmp">
     <div class="sh"><div class="no">03</div><h2 id="h-cmp">Математика против простых закупок</h2>
       <p>Две понятные эвристики и оптимизация получают одинаковые бюджет, запасы и ограничения. Оптимизация ищет максимум самого слабого нутриента — поэтому по отдельным показателям простые методы иногда выигрывают, и это видно ниже.</p></div>
+    <div class="ex-row"><button class="btn ghost sm" id="exCompare" type="button">Экспорт сравнения стратегий (CSV)</button></div>
     <div class="strat">
       <div id="stratRows"><div class="skeleton" style="height:300px"></div></div>
       <div><div class="legend"><span>Самое высокое покрытие нутриента в строке выделено (покрытие ограничено 100%)</span></div>
@@ -149,6 +153,7 @@
   <section class="block" id="risks" aria-labelledby="h-risk">
     <div class="sh"><div class="no">04</div><h2 id="h-risk">Что будет, если условия ухудшатся</h2>
       <p>Рост цен, меньший бюджет, недоступные продукты. Для каждого сценария план пересчитан заново.</p></div>
+    <div class="ex-row"><button class="btn ghost sm" id="exStress" type="button">Экспорт стресс-тестов (CSV)</button></div>
     <div class="sum" id="riskSummary"><div class="skeleton" style="height:110px;grid-column:1/-1"></div></div>
     <div class="stress">
       <div>
@@ -184,6 +189,7 @@
   <section class="block" id="plan" aria-labelledby="h-plan">
     <div class="sh"><div class="no">05</div><h2 id="h-plan">Покрытие и план закупок</h2>
       <p>Дополнительные закупки для текущего бюджета без пожертвования — с учётом уже имеющихся запасов. Шкала ограничена 100%, подписи показывают фактическое покрытие.</p></div>
+    <div class="ex-row"><button class="btn ghost sm" id="exPlan" type="button">Экспорт плана закупок (CSV)</button></div>
     <div class="strat" style="gap:56px">
       <div><div class="legend"><span><i class="g"></i>до закупки</span><span><i class="f"></i>после</span><span><i class="t"></i>цель</span></div><div id="planBars"></div></div>
       <div id="planBox"></div>
@@ -213,10 +219,29 @@
       <label class="chk"><input type="checkbox" id="rescaleToggle" checked> Пересчитывать состав при смене массы упаковки</label>
       <button class="btn danger sm" id="catRestore" type="button">Восстановить демо-сценарий</button>
     </div>
+    <div class="toolbar exch" role="group" aria-label="Обмен данными">
+      <button class="btn ghost sm" id="csvImport" type="button">Импорт CSV</button>
+      <button class="btn ghost sm" id="csvTemplate" type="button">Скачать шаблон CSV</button>
+      <button class="btn ghost sm" id="exCatalog" type="button">Экспорт каталога (CSV)</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="btn ghost sm" id="jsonSave" type="button">Скачать сценарий (JSON)</button>
+      <button class="btn ghost sm" id="jsonLoad" type="button">Загрузить сценарий (JSON)</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden aria-label="Файл CSV">
+      <input type="file" id="jsonFile" accept=".json,application/json" hidden aria-label="Файл сценария JSON">
+    </div>
+    <p class="note" id="saveNote" style="margin:0 0 12px"></p>
     <div class="surface" style="padding:10px 14px">
       <div class="scroll"><table class="cat-table"><thead><tr id="catHead"></tr></thead><tbody id="catBody"></tbody></table></div>
     </div>
     <p class="msg" id="catalogMsg" role="status" aria-live="polite"></p>
+    <details><summary>Формат CSV и сохранение сценария</summary>
+      <ul class="note" style="padding-left:20px;margin-top:10px">
+        <li>Файл — UTF-8 (с BOM или без), разделитель «;» или «,», числа с точкой или запятой; кавычки поддерживаются. Первая строка — заголовок. Скачайте шаблон, чтобы увидеть точные названия столбцов.</li>
+        <li>Обязательны: название, масса упаковки, цена, запас, максимум к закупке и шесть показателей пищевой ценности <b>на упаковку</b>. Личный лимит можно оставить пустым. Пустые обязательные значения не заменяются нулями — импорт сообщит строку и поле.</li>
+        <li>Импорт заменяет весь каталог только после подтверждения; при ошибке текущий каталог не меняется. Импортированные продукты считаются пользовательскими данными: источник USDA им не приписывается.</li>
+        <li>Выгрузки результатов содержат только актуальные подтверждённые расчёты: при неприменённых изменениях они недоступны. Текст, начинающийся с «=», «+», «−», «@», в CSV защищён апострофом.</li>
+        <li>Применённый сценарий автоматически сохраняется в этом браузере (localStorage) и восстанавливается после перезагрузки. Данные никуда не передаются; персональные данные в сценарии не нужны и не сохраняются. Полный сценарий можно скачать в JSON и загрузить позже.</li>
+      </ul></details>
     <details><summary>Правила пересчёта пищевой ценности</summary>
       <ul class="note" style="padding-left:20px;margin-top:10px">
         <li>Пищевая ценность задаётся <b>на одну упаковку</b>. Показатель «на 100 г» вычисляется как значение на упаковку ÷ масса упаковки × 100.</li>
@@ -239,7 +264,7 @@
         <p>Сервис помогает сотрудникам благотворительных фондов спланировать <b>дополнительную закупку</b> продуктов на заданный бюджет с учётом уже имеющихся запасов: какие продукты и сколько целых упаковок докупить, чтобы сильнее всего закрыть самые дефицитные нутриенты, и сколько денег нужно для выбранной цели. Это планирование совокупной помощи группе людей — а не индивидуальный рацион и не медицинская рекомендация.</p></div>
       <div><h3>Принцип MILP-оптимизации</h3>
         <p>Задача формулируется как целочисленная линейная (MILP): количество упаковок каждого продукта — целое число от 0 до допустимого максимума. Максимум учитывает общий предел закупки, личный и общий лимиты в граммах на человека (с учётом массы упаковки) и уже имеющиеся запасы.</p>
-        <p>Решатель — HiGHS (SciPy). Показанный план считается оптимальным, только если решатель это подтвердил (с численной толерантностью); иначе сервис сообщает об ошибке и не выдаёт неподтверждённый план за оптимум.</p></div>
+        <p>Решатель — HiGHS (SciPy). Показанный план считается оптимальным, только если решатель это подтвердил с учётом допустимой погрешности вычислений; иначе сервис сообщает об ошибке и не выдаёт неподтверждённый план за оптимум.</p></div>
       <div><h3>Прямая и обратная задачи</h3>
         <p><b>Прямая</b> (при заданном бюджете), три шага подряд: 1) максимизировать минимальное покрытие z; 2) при сохранении z — максимизировать сумму покрытий (с ограничением 100%); 3) при сохранении обоих — минимизировать стоимость.</p>
         <div class="formula">max z → max Σ min(c<sub>j</sub>, 1) → min Σ p<sub>i</sub>·x<sub>i</sub>;  Σ p<sub>i</sub>·x<sub>i</sub> ≤ бюджет</div>
@@ -277,6 +302,15 @@
   </footer>
 </div>
 
+<dialog id="dlgR" aria-labelledby="dlgRT" class="wide">
+  <form method="dialog">
+    <h3 id="dlgRT"></h3><p id="dlgRP"></p>
+    <ul class="rlist" id="dlgRL" tabindex="0" aria-label="Подробности"></ul>
+    <div class="dlg-btns"><button class="btn ghost sm" id="dlgRCancel" value="cancel">Отмена</button><button class="btn sm" id="dlgROk" value="ok">Подтвердить</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <dialog id="dlg" aria-labelledby="dlgT">
   <form method="dialog">
     <h3 id="dlgT"></h3><p id="dlgP"></p>
@@ -285,7 +319,9 @@
 </dialog>
 
 <script src="/static/core.js"></script>
+<script src="/static/io.js"></script>
 <script src="/static/catalog.js"></script>
+<script src="/static/transfer.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

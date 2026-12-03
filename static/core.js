@@ -25,13 +25,7 @@ function ruText(t) {
     })
     .replace(/ пп/g, PP);
 }
-function statusText(s) {
-  return ({
-    [OK]: 'оптимум подтверждён', unreachable: 'цель недостижима', time_limit: 'лимит времени: оптимум не подтверждён',
-    solver_failed: 'ошибка решателя', skipped_time_limit: 'не рассчитано: исчерпан лимит времени', error: 'ошибка расчёта',
-    not_applicable: 'неприменимо', deterministic_heuristic: 'детерминированный алгоритм'
-  })[s] || s;
-}
+const statusText = s => stRu(s);   // подписи статусов — в io.js (общие для экрана и CSV)
 
 /* ---------- единое состояние приложения ---------- */
 const S = {

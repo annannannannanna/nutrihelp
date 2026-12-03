@@ -2,33 +2,8 @@
 /* Сценарий, каталог продуктов, валидация и управление остатками.
    Единый источник правды — S.scenario; в API уходит только toPayload(). */
 
-const SPEC = {
-  people: { min: 1, max: 10000, int: true, label: 'Количество людей' },
-  days: { min: 1, max: 365, int: true, label: 'Дней помощи' },
-  budget_rub: { min: 0, max: 1e8, int: true, label: 'Бюджет' },
-  target: { min: 0, max: 1e8, excl: true, label: 'Цель' },
-  default_max_g_per_person: { min: 0, max: 1e8, excl: true, optional: true, label: 'Общий лимит' },
-  pack_g: { min: 1, max: 100000, int: true, label: 'Масса упаковки' },
-  price_rub: { min: 1, max: 1000000, int: true, label: 'Цена' },
-  stock: { min: 0, max: 100000, int: true, label: 'Запас' },
-  max_buy: { min: 0, max: 100000, int: true, label: 'Максимум к закупке' },
-  max_g_per_person: { min: 0, max: 1e8, excl: true, optional: true, label: 'Личный лимит' },
-  nutrient: { min: 0, max: 1e8, label: 'Пищевая ценность' }
-};
-const MAX_PRODUCTS = 100;
 let UID = 0;
 
-function rangeText(sp) {
-  const lo = sp.excl ? 'больше ' + fmt(sp.min, 0) : 'от ' + fmt(sp.min, 0);
-  return (sp.int ? 'целое ' : 'число ') + lo + ' и не больше ' + fmt(sp.max, 0);
-}
-function checkNum(val, sp) {
-  if (val == null) return sp.optional ? '' : 'Введите число';
-  if (typeof val !== 'number' || !Number.isFinite(val)) return 'Значение не задано или вне допустимого диапазона';
-  if (sp.int && !Number.isInteger(val)) return 'Нужно целое число';
-  if (val > sp.max || (sp.excl ? val <= sp.min : val < sp.min)) return 'Допустимо: ' + rangeText(sp);
-  return '';
-}
 function nameError(p) {
   const n = (p.name || '').trim();
   if (!n) return 'Введите название';
@@ -91,6 +66,7 @@ function markDirty() {
   if (!S.scenario) return;
   S.dirty = JSON.stringify(toPayload()) !== S.appliedJson;
   $('dirtyNote').hidden = !S.dirty; $('navApply').hidden = !S.dirty;
+  if (typeof updateExportState === 'function') updateExportState();
 }
 
 /* ---------- числовые поля ---------- */
@@ -154,9 +130,10 @@ function rescaleNutrients(p, oldPack, newPack) {
 function per100(p, k) { const v = p.nutrients[k], g = p.pack_g; return Number.isFinite(v) && Number.isFinite(g) && g > 0 ? v / g * 100 : null; }
 
 function productRow(p) {
-  const nm = h('input', { type: 'text', class: 'nm-in', maxlength: 100, 'aria-label': 'Название продукта', 'data-uid': p.uid });
+  const nm = h('textarea', { class: 'nm-in', rows: 1, maxlength: 100, 'aria-label': 'Название продукта', 'data-uid': p.uid, title: p.name });
   nm.value = p.name;
-  nm.addEventListener('input', () => { p.name = nm.value; refreshNames(); markDirty(); });
+  nm.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  nm.addEventListener('input', () => { p.name = nm.value.replace(/[\r\n]+/g, ' '); nm.title = p.name; autosize(nm); refreshNames(); markDirty(); });
   const pack = numInput(p, 'pack_g', SPEC.pack_g, { 'aria-label': p.name + ': масса упаковки, г' });
   pack.dataset.prev = String(p.pack_g);
   pack.addEventListener('change', () => {
@@ -182,10 +159,11 @@ function productRow(p) {
   if (open) out.push(detailRow(p));
   return out;
 }
+function autosize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
 function refreshNames() {
-  for (const i of document.querySelectorAll('input.nm-in')) {
+  for (const i of document.querySelectorAll('.nm-in')) {
     const p = S.scenario.products.find(x => String(x.uid) === i.dataset.uid); if (!p) continue;
-    const e = nameError(p); i.setAttribute('aria-invalid', e ? 'true' : 'false'); i.title = e;
+    const e = nameError(p); i.setAttribute('aria-invalid', e ? 'true' : 'false'); i.title = e || p.name;
   }
 }
 function detailRow(p) {
@@ -216,6 +194,7 @@ function renderCatalog() {
   const body = $('catBody');
   body.replaceChildren(...(rows.length ? rows.flatMap(productRow) : [h('tr', null, h('td', { colspan: 7 }, S.query ? 'Ничего не найдено по запросу.' : 'Каталог пуст.'))]));
   refreshNames();
+  document.querySelectorAll('.nm-in').forEach(autosize);
   $('catAdd').disabled = S.scenario.products.length >= MAX_PRODUCTS;
 }
 async function deleteProduct(p) {
@@ -233,14 +212,14 @@ function addProduct() {
   S.scenario.products.push(p); S.expanded.add(p.uid); S.query = ''; $('catQuery').value = '';
   renderCatalog(); markDirty();
   catMsg('Продукт добавлен. Заполните пищевую ценность на упаковку: по умолчанию там нули, и такой продукт не будет покупаться.');
-  const i = document.querySelector('input.nm-in[data-uid="' + p.uid + '"]'); if (i) { i.focus(); i.select(); }
+  const i = document.querySelector('.nm-in[data-uid="' + p.uid + '"]'); if (i) { i.focus(); i.select(); }
 }
 async function restoreDemo() {
   const ok = await confirmDialog('Восстановить демо-сценарий?', 'Все ваши изменения параметров и каталога будут потеряны, расчёты выполнятся заново для демонстрационных данных.', 'Восстановить');
   if (!ok) return false;
   const [tpl, src] = await Promise.all([apiGet('/api/demo'), apiGet('/api/sources').catch(() => null)]);
   loadScenario(tpl, src);
-  S.custom = null;
+  S.custom = null; storageClear(store);   // после возврата к демо сохранённая копия удаляется
   renderParams(); renderHead(); renderCatalog(); showErrors([]); $('catQuery').value = '';
   catMsg('Демонстрационный сценарий восстановлен.');
   return true;

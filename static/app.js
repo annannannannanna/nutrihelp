@@ -57,13 +57,19 @@ function renderHero() {
   else if (f.min_cost_rub == null) { amt.textContent = '—'; $('needLbl').textContent = 'Цель ' + t + '%'; $('needSub').textContent = 'Оптимум не подтверждён решателем: ' + statusText(f.status) + '.'; }
   else if (f.funding_gap_rub > 0) { $('needLbl').textContent = 'Для цели ' + t + '% не хватает'; amt.textContent = '+' + rub(f.funding_gap_rub); $('needSub').textContent = 'Минимальный бюджет цели: ' + rub(f.min_cost_rub) + ' при текущих ' + rub(bud) + '.'; }
   else { amt.classList.add('ok'); $('needLbl').textContent = 'Цель ' + t + '% достижима в рамках бюджета'; amt.textContent = 'Хватает'; $('needSub').textContent = 'Минимальный бюджет цели: ' + rub(f.min_cost_rub) + ', запас ' + rub(f.budget_surplus_rub) + '.'; }
+  const fl = $('factNeedLbl'), fv = $('factNeed');
+  if (!S.an || !f) { fl.textContent = 'До цели ' + t + '%'; fv.textContent = '—'; }
+  else if (f.status === 'unreachable') { fl.textContent = 'Цель ' + t + '%'; fv.textContent = 'недостижима'; }
+  else if (f.min_cost_rub == null) { fl.textContent = 'Цель ' + t + '%'; fv.textContent = 'не подтверждена'; }
+  else if (f.funding_gap_rub > 0) { fl.textContent = 'Не хватает до цели ' + t + '%'; fv.textContent = '+' + rub(f.funding_gap_rub); }
+  else { fl.textContent = 'Цель ' + t + '%'; fv.textContent = 'в рамках бюджета'; }
   $('stats').replaceChildren(...[['Бюджет', rub(bud)], ['Потрачено', rub(b.spent_rub)], ['Среднее покрытие', fmt(b.avg_after_pct, 1) + '%'], ['До закупок (мин.)', fmt(b.min_before_pct, 1) + '%']]
     .map(([k, v]) => h('div', null, h('span', null, k), h('b', { class: 'num' }, v))));
   const weakest = [...b.nutrients].sort((x, y) => x.before_pct - y.before_pct), w0 = weakest[0].before_pct;
   const names = weakest.filter(n => n.before_pct - w0 < 0.005).slice(0, 2).map(n => short(n.label)).join(', ');
   $('zeroNote').replaceChildren(h('b', null, '«' + fmt(b.min_before_pct, 1) + '% до закупок»'), ' — это покрытие самого дефицитного нутриента (' + names + '), а не отсутствие продовольствия: имеющиеся запасы уже дают в среднем ' + fmt(b.avg_before_pct, 1) + '% целей.');
 }
-function setTarget(l) { S.target = l; renderHero(); renderCurve(); renderDonNote(); renderFundTable(); loadStress(); }
+function setTarget(l) { S.target = l; renderHero(); renderCurve(); renderDonNote(); renderFundTable(); loadStress(); persistApplied(); updateExportState(); }
 
 function renderAsideCompare() {
   const box = $('asideCompare'), head = box.querySelector('h3'); box.replaceChildren(head);
@@ -103,7 +109,7 @@ function renderDonNote() {
     mk.replaceChildren(h('span', null, 'цель ' + S.target + '%: ' + rub(f.funding_gap_rub)));
   } else mk.hidden = true;
   $('donNote').textContent = !f ? '' : f.status === 'unreachable' ? 'Цель ' + S.target + '% недостижима при текущих лимитах закупки.' :
-    f.funding_gap_rub > 0 ? 'Оранжевая отметка на шкале — сумма, которой точно хватает для цели ' + S.target + '% (минимум по обратной задаче).' :
+    f.funding_gap_rub > 0 ? 'Оранжевая отметка на шкале — сумма, достаточная для цели ' + S.target + '% по расчёту модели с её допущениями (минимум по обратной задаче).' :
     f.funding_gap_rub === 0 ? 'Для цели ' + S.target + '% текущего бюджета уже достаточно.' : '';
 }
 function setDonation(v) {
@@ -112,18 +118,18 @@ function setDonation(v) {
   $('donAmt').textContent = rub(v); $('donRange').value = Math.min(v, Number($('donRange').max));
   if (document.activeElement !== $('donNum')) $('donNum').value = v;
   document.querySelectorAll('#chips .chip').forEach(c => c.setAttribute('aria-pressed', String(Number(c.dataset.v) === v)));
-  clearTimeout(donTimer); $('donRes').classList.add('loading'); donTimer = setTimeout(runDonation, 220);
+  clearTimeout(donTimer); $('donRes').classList.add('loading'); updateExportState(); donTimer = setTimeout(runDonation, 220);
 }
 async function runDonation() {
   if (!S.base || !S.applied) return;
   const tok = ++donToken; if (donCtl) donCtl.abort(); donCtl = new AbortController();
-  const amount = S.donation;
+  const amount = S.donation, json = S.appliedJson;
   try {
     let res;
     if (amount === 0) res = S.base;
     else { busy(true); try { res = await api('/api/optimize', { ...S.applied, budget_rub: S.applied.budget_rub + amount }, donCtl.signal); } finally { busy(false); } }
     if (tok !== donToken) return;
-    S.donRes = { amount, res }; renderDonation(); banner(null);
+    S.donRes = { amount, res, json }; renderDonation(); banner(null); persistApplied(); updateExportState();
   } catch (e) { if (e.name === 'AbortError' || tok !== donToken) return; $('donRes').classList.remove('loading'); banner('Расчёт пожертвования: ' + e.message); }
 }
 function renderDonation() {
@@ -152,7 +158,7 @@ function renderDonation() {
     : [h('tr', null, h('td', { colspan: 4 }, 'Дополнительные закупки не требуются или невозможны в рамках ограничений.'))]));
   if (amount > 0 && res.remaining_rub > 0 && res.min_after_pct >= 99.995) $('donNote').textContent = 'Все цели достигнуты при расходе ' + rub(res.spent_rub) + ' — остаток ' + rub(res.remaining_rub) + ' для покрытия не нужен.';
   else renderDonNote();
-  renderCurve();
+  renderCurve(); updateExportState();
 }
 function renderCurve() {
   const box = $('curve'); box.replaceChildren(); if (!S.an || !S.applied) return;
@@ -232,7 +238,7 @@ function renderCompare() {
       bar({ after: s.min_coverage_pct }),
       h('div', { class: 'meta' }, 'среднее ' + fmt(s.avg_coverage_pct, 1) + '% · потрачено ' + rub(s.spent_rub) + ' · остаток ' + rub(s.remaining_rub),
         d[s.id] ? h('span', { class: 'diff' }, 'оптимизация ' + pp(d[s.id].min_diff_pp)) : null),
-      h('div', { class: 'meta' }, s.status === 'deterministic_heuristic' ? 'Детерминированный алгоритм' : isOk(s.status) ? 'Оптимум подтверждён решателем (с численной толерантностью)' : 'Статус: ' + statusText(s.status), ' · ', planButton(box, () => planTable(s.purchases), box, 'Полный план закупок')),
+      h('div', { class: 'meta' }, s.status === 'deterministic_heuristic' ? 'Детерминированный алгоритм' : isOk(s.status) ? 'Оптимум подтверждён решателем с учётом допустимой погрешности вычислений' : 'Статус: ' + statusText(s.status), ' · ', planButton(box, () => planTable(s.purchases), box, 'Полный план закупок')),
       box);
   }));
   grow(rows);
@@ -303,15 +309,16 @@ function renderRisks() {
 async function loadStress() {
   if (!S.applied) return null;
   const tok = ++stToken; busy(true); $('stRows').classList.add('loading-block');
+  const key = stKey();
   try {
     const body = { ...S.applied, target_level_pct: S.target, time_limit_s: 60 };
     if (S.custom) body.custom_scenarios = [S.custom];
     const st = await api('/api/stress-test', body);
     if (tok !== stToken) return null;
-    S.st = st; renderRisks(); renderAsideRisk(); return null;
+    S.st = st; if (S.rs) S.rs.st = key; renderRisks(); renderAsideRisk(); updateExportState(); return null;
   } catch (e) {
     if (tok !== stToken) return null;
-    S.st = null; renderRisks(); renderAsideRisk(); return e.message;
+    S.st = null; renderRisks(); renderAsideRisk(); updateExportState(); return e.message;
   } finally { busy(false); if (tok === stToken) $('stRows').classList.remove('loading-block'); }
 }
 /* пользовательский стресс-сценарий */
@@ -368,19 +375,21 @@ async function loadAll() {
   if (errs.length) { $('status').className = 'err'; $('status').textContent = 'Есть некорректные значения (' + errs.length + ').'; const bad = document.querySelector('#catalog [aria-invalid=true]'); if (bad) bad.focus(); return; }
   const tok = ++loadToken; stToken++;
   const payload = toPayload(); S.applied = payload; S.appliedJson = JSON.stringify(payload); S.dirty = false; $('dirtyNote').hidden = true; $('navApply').hidden = true;
+  S.rs = {}; persistApplied();
   if (S.custom) {   // имена продуктов могли измениться — убираем устаревшие ссылки
     const names = new Set(payload.products.map(p => p.name));
     S.custom.unavailable_products = S.custom.unavailable_products.filter(n => names.has(n));
     for (const n of Object.keys(S.custom.product_price_change_pct)) if (!names.has(n)) delete S.custom.product_price_change_pct[n];
   }
   renderFacts(); renderCustomBuilder();
-  $('run').disabled = true; $('status').className = ''; $('status').textContent = 'Выполняется расчёт…'; banner(null); loading(true); busy(true);
+  updateExportState(); $('run').disabled = true; $('status').className = ''; $('status').textContent = 'Выполняется расчёт…'; banner(null); loading(true); busy(true);
   const pSt = loadStress();
   try {
+    const payloadJson = S.appliedJson;
     const res = await Promise.allSettled([api('/api/optimize', payload), api('/api/analytics', { ...payload, budget_percentages: [0, 25, 50, 75, 100, 125, 150, 200], target_levels_pct: LEVELS, donations_rub: [1000], time_limit_s: 60 }), api('/api/compare', payload)]);
     if (tok !== loadToken) return;
     const keys = ['base', 'an', 'cmp'], msgs = [];
-    keys.forEach((k, i) => { if (res[i].status === 'fulfilled') S[k] = res[i].value; else { S[k] = null; msgs.push(res[i].reason.message); } });
+    keys.forEach((k, i) => { if (res[i].status === 'fulfilled') { S[k] = res[i].value; S.rs[k] = payloadJson; } else { S[k] = null; msgs.push(res[i].reason.message); } });
     S.donRes = null;
     if (!S.base) {
       ['bigPct', 'story', 'needAmt'].forEach(id => skel($(id), false));
@@ -389,6 +398,7 @@ async function loadAll() {
     } else { $('status').textContent = 'Расчёт выполнен.'; if (msgs.length) banner('Часть данных недоступна: ' + msgs[0]); }
     renderHero(); renderAsideCompare(); renderCompare(); renderPlan(); renderBudgetTable(); renderFundTable(); buildDonation(); renderCurve();
     if (S.base) setDonation(S.donation);
+    updateExportState();
   } finally { busy(false); if (tok === loadToken) { loading(false); $('run').disabled = false; } }
   await pSt;
 }
@@ -411,7 +421,7 @@ function initNav() {
 
 /* ================= ИНИЦИАЛИЗАЦИЯ ================= */
 async function init() {
-  initGauge(); buildSeg(); initCatalogControls(); initNav();
+  initGauge(); buildSeg(); initCatalogControls(); initTransfer(); initNav();
   $('donRange').addEventListener('input', e => setDonation(Number(e.target.value)));
   $('donNum').addEventListener('input', e => { const v = Number(e.target.value); if (e.target.value !== '' && v >= 0) setDonation(v); });
   $('donNum').addEventListener('blur', e => { e.target.value = S.donation; });
@@ -420,7 +430,9 @@ async function init() {
   $('catRestore').addEventListener('click', async () => { try { if (await restoreDemo()) await loadAll(); } catch (e) { banner('Не удалось восстановить демо-сценарий: ' + e.message); } });
   try {
     const [tpl, src] = await Promise.all([apiGet('/api/demo'), apiGet('/api/sources').catch(() => null)]);
-    loadScenario(tpl, src); renderParams(); renderHead(); renderCatalog();
+    loadScenario(tpl, src); S.demoJson = JSON.stringify(toPayload());
+    const saved = tryRestore(); if (saved) applyData(saved); else { renderParams(); renderHead(); renderCatalog(); setSaveNote(store ? 'demo' : 'unavailable'); }
+    if (saved) { updateSeg(); notify('Восстановлен сохранённый сценарий' + (saved.savedAt ? ' от ' + saved.savedAt.slice(0, 10) : '') + '. Чтобы вернуться к демо-данным, нажмите «Восстановить демо-сценарий» в каталоге.'); }
     if (src) $('srcMeta').textContent = 'Загружено записей USDA: ' + src.products.length + '. Методика пересчёта: ' + src.method + '. Контрольные суммы исходных файлов хранятся в data/nutrition_sources.json.';
     $('run').disabled = false; await loadAll();
   } catch (e) { banner('Не удалось загрузить сценарий: ' + e.message); }
