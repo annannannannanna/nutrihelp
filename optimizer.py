@@ -1,5 +1,6 @@
 """Integer purchasing optimizer for aggregate supplemental food aid targets."""
-from typing import Annotated
+import math
+from typing import Annotated, Optional
 import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -17,6 +18,8 @@ class Product(BaseModel):
     price_rub: int = Field(gt=0, le=1000000)
     stock: Count
     max_buy: Count
+    # Необязательный лимит: максимум граммов продукта на одного получателя за весь период помощи.
+    max_g_per_person: Optional[Positive] = None
     nutrients: dict[str, Nonneg]
     @model_validator(mode='after')
     def complete(self):
@@ -30,6 +33,8 @@ class Scenario(BaseModel):
     days: int = Field(gt=0, le=365)
     budget_rub: int = Field(ge=0, le=100000000)
     targets_per_person_day: dict[str, Positive]
+    # Необязательный лимит по умолчанию (г на человека за период) для продуктов без собственного.
+    default_max_g_per_person: Optional[Positive] = None
     products: list[Product] = Field(min_length=1, max_length=100)
     @model_validator(mode='after')
     def complete(self):
@@ -39,12 +44,20 @@ class Scenario(BaseModel):
             raise ValueError('Названия продуктов должны быть уникальны')
         return self
 
+def effective_max_buy(p: Product, s: Scenario) -> int:
+    """Максимум упаковок к закупке: max_buy и лимит на человека (с учётом веса упаковки и запаса)."""
+    limit = p.max_g_per_person if p.max_g_per_person is not None else s.default_max_g_per_person
+    if limit is None:
+        return p.max_buy
+    total_packs = math.floor(limit * s.people / p.pack_g + 1e-9)
+    return max(0, min(p.max_buy, total_packs - p.stock))
+
 def optimize(s: Scenario) -> dict:
     n, m = len(s.products), len(KEYS)
     # Variables: integer purchase counts x, capped coverage q, min coverage z.
     price = np.array([p.price_rub for p in s.products], dtype=float)
     stock = np.array([p.stock for p in s.products], dtype=float)
-    caps = np.array([p.max_buy for p in s.products], dtype=float)
+    caps = np.array([effective_max_buy(p, s) for p in s.products], dtype=float)
     target = np.array([s.targets_per_person_day[k] for k in KEYS]) * s.people * s.days
     values = np.array([[p.nutrients[k] for p in s.products] for k in KEYS])
     before = values @ stock / target

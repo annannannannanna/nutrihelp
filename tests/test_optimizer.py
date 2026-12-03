@@ -48,3 +48,43 @@ def test_api():
     c=TestClient(app); assert c.get('/').status_code==200
     d=c.get('/api/demo').json(); assert c.post('/api/optimize',json=d).status_code==200
     d['budget_rub']=-1; assert c.post('/api/optimize',json=d).status_code==422
+
+
+from optimizer import effective_max_buy
+
+def test_limit_absent_keeps_behavior():
+    s=fixture()
+    assert all(effective_max_buy(p,s)==p.max_buy for p in s.products)
+
+def test_limit_accounts_for_pack_weight_and_stock():
+    s=fixture()  # 100 человек
+    p=s.products[0]  # пачка 900 г, запас 25
+    p.max_g_per_person=900  # 100 пачек всего, минус запас 25
+    assert effective_max_buy(p,s)==75
+    p.max_g_per_person=450  # 50 пачек всего, минус запас 25
+    assert effective_max_buy(p,s)==25
+    p.max_g_per_person=200  # 22 пачки всего < запаса
+    assert effective_max_buy(p,s)==0
+
+def test_limit_never_exceeds_max_buy_and_default_override():
+    s=fixture(); s.default_max_g_per_person=10**6
+    assert all(effective_max_buy(p,s)==p.max_buy for p in s.products)
+    s.default_max_g_per_person=900; s.products[1].max_g_per_person=9000
+    assert effective_max_buy(s.products[0],s)==75       # по умолчанию
+    assert effective_max_buy(s.products[1],s)==min(s.products[1].max_buy,1000-30)  # персональный приоритет
+
+def test_optimizer_respects_limits():
+    s=fixture(); s.default_max_g_per_person=300
+    r=optimize(s)
+    by={p.name:p for p in s.products}
+    for x in r['purchases']:
+        p=by[x['name']]
+        assert (x['packs']+p.stock)*p.pack_g <= 300*s.people
+    s.products[3].max_g_per_person=450*1  # чечевица: 1 пачка на человека → 100 пачек, лимит строже default нет
+    assert all(x['packs']<=effective_max_buy(by[x['name']],s) for x in optimize(s)['purchases'])
+
+def test_limit_api_validation_and_compat():
+    c=TestClient(app); d=c.get('/api/demo').json()
+    assert c.post('/api/optimize',json=d).status_code==200
+    d['default_max_g_per_person']=500; assert c.post('/api/optimize',json=d).status_code==200
+    d['products'][0]['max_g_per_person']=0; assert c.post('/api/optimize',json=d).status_code==422
