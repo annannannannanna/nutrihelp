@@ -137,4 +137,20 @@ t('хранилище недоступно / переполнено / броса
   eq(storageSave(q, {}).error, 'quota'); eq(storageLoad(q).error, 'unavailable'); eq(storageClear(q), false);
 });
 
+/* ---------- происхождение данных ---------- */
+const refDoc = { products: [{ fdc_id: 1, url: 'https://fdc.nal.usda.gov/x', usda_description: 'X', edible_fraction: 1, per_100g: Object.fromEntries(KEYS.map(k => [k, { amount: 10 }])) }] };
+const prod = (over) => Object.assign({ pack_g: 500, nutrients: Object.fromEntries(KEYS.map(k => [k, 50])), src: { ...refDoc.products[0] }, modified: false }, over);
+t('источник подтверждается эталоном и берётся из эталона', () => { const r = reconcileSource(prod(), refDoc); eq(r.modified, false); ok(r.src === refDoc.products[0]); });
+t('подделанный источник отбрасывается', () => {
+  ok(reconcileSource(prod({ src: { ...refDoc.products[0], fdc_id: 2 } }), refDoc).src === null);
+  ok(reconcileSource(prod({ src: { ...refDoc.products[0], url: 'https://fdc.nal.usda.gov/y' } }), refDoc).src === null);
+  ok(reconcileSource(prod(), null).src === null); ok(reconcileSource(prod(), { products: [] }).src === null);
+});
+t('несогласованные значения помечаются изменёнными', () => {
+  const n = Object.fromEntries(KEYS.map(k => [k, 50])); n.protein_g = 80;
+  eq(reconcileSource(prod({ nutrients: n }), refDoc).modified, true); eq(reconcileSource(prod({ modified: true }), refDoc).modified, true);
+  eq(reconcileSource(prod({ pack_g: 1000 }), refDoc).modified, true);   // масса изменена, состав — нет
+});
+t('продукт без источника остаётся пользовательским', () => { const r = reconcileSource(prod({ src: null }), refDoc); ok(r.src === null && r.modified === false); });
+
 return JSON.stringify(results);

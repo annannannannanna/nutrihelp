@@ -52,8 +52,10 @@ function tryRestore() {
 }
 function applyData(data) {
   const sc = data.scenario;
+  let dropped = 0;
   S.scenario = { people: sc.people, days: sc.days, budget_rub: sc.budget_rub, default_max_g_per_person: sc.default_max_g_per_person, targets: { ...sc.targets },
-    products: sc.products.map(p => ({ uid: ++UID, ...p, nutrients: { ...p.nutrients } })) };
+    products: sc.products.map(p => { const rec = reconcileSource(p, S.sources); if (p.src && !rec.src) dropped++; return { uid: ++UID, ...p, nutrients: { ...p.nutrients }, src: rec.src, modified: rec.modified }; }) };
+  if (dropped) setTimeout(() => notify('У ' + dropped + ' продукт(ов) источник USDA не подтверждён справочником сервиса и снят: данные считаются пользовательскими.', true), 0);
   S.expanded = new Set(); S.query = ''; S.sortKey = ''; S.sortDir = 1; S.custom = null;
   if (data.target) S.target = data.target;
   if (data.donation != null) S.donation = data.donation;

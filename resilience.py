@@ -321,7 +321,7 @@ class StressRequest(Scenario):
     custom_scenarios: list[StressScenario] = Field(default_factory=list, max_length=10)
     include_presets: bool = True
     target_level_pct: int = Field(default=90, ge=1, le=100)
-    time_limit_s: float = Field(default=120.0, gt=0, le=600, allow_inf_nan=False)
+    time_limit_s: float = Field(default=60.0, gt=0, le=120, allow_inf_nan=False)   # общий лимит ограничен для публичного сервера
 
     @model_validator(mode='after')
     def check_custom(self):

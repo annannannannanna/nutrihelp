@@ -296,6 +296,21 @@ function parseScenarioJson(text) {
       targets: Object.fromEntries(KEYS.map(k => [k, tg[k]])), products } } };
 }
 
+/* Маркировку USDA получает только продукт, чья запись совпала с эталонным справочником (data/nutrition_sources.json);
+   значения, не согласованные с USDA × масса упаковки, помечаются как изменённые пользователем. Без эталона источник не присваивается. */
+function reconcileSource(p, doc) {
+  if (!p.src || !doc || !Array.isArray(doc.products)) return { src: null, modified: false };
+  const ref = doc.products.find(x => x.fdc_id === p.src.fdc_id && x.url === p.src.url && x.usda_description === p.src.usda_description);
+  if (!ref || !ref.per_100g) return { src: null, modified: false };
+  const f = Number.isFinite(ref.edible_fraction) ? ref.edible_fraction : 1;
+  let modified = !!p.modified;
+  for (const k of KEYS) {
+    const exp = ref.per_100g[k].amount * p.pack_g * f / 100;
+    if (!(Math.abs(p.nutrients[k] - exp) <= 0.0025 + 0.001 * Math.abs(exp))) modified = true;
+  }
+  return { src: ref, modified };
+}
+
 /* ---------- localStorage (с обработкой недоступности, переполнения и повреждения) ---------- */
 function storageSave(store, obj) {
   if (!store) return { ok: false, error: 'unavailable' };

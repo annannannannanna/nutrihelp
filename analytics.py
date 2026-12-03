@@ -29,7 +29,7 @@ class AnalyticsRequest(Scenario):
     budget_percentages: list[Annotated[int, Field(ge=0, le=1000)]] = Field(default=list(BUDGET_PERCENTS), min_length=1, max_length=12)
     target_levels_pct: list[Annotated[int, Field(ge=1, le=100)]] = Field(default=list(TARGET_LEVELS_PCT), min_length=1, max_length=8)
     donations_rub: list[Annotated[int, Field(gt=0, le=MAX_BUDGET_RUB)]] = Field(default=list(DONATIONS_RUB), min_length=1, max_length=8)
-    time_limit_s: float = Field(default=120.0, gt=0, le=600, allow_inf_nan=False)
+    time_limit_s: float = Field(default=60.0, gt=0, le=120, allow_inf_nan=False)   # общий лимит ограничен для публичного сервера
 
 
 def _arrays(s):
